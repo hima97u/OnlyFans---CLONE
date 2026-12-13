@@ -31,7 +31,8 @@ class PostSerializer(serializers.ModelSerializer):
         if not post.media:
             return ''
         request = self.context.get('request')
-        return request.build_absolute_uri(post.media.url) if request else post.media.url
+        url = f'/api/posts/{post.pk}/media/'
+        return request.build_absolute_uri(url) if request else url
 
     def get_locked(self, post):
         return False

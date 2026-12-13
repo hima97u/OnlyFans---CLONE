@@ -2,6 +2,7 @@ from django.db import IntegrityError, transaction
 from django.db.models import F
 from django.shortcuts import get_object_or_404
 from rest_framework import status
+from rest_framework.exceptions import PermissionDenied
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -15,7 +16,11 @@ from .serializers import CommentSerializer
 
 def post_for_viewer(request, post_id):
     post = get_object_or_404(Post.objects.select_related('author'), pk=post_id)
-    if post.deleted_at or post.suspended_at or not post.published_at or not can_view_post(post, request.user):
+    if post.deleted_at or post.suspended_at or not post.published_at:
+        return None
+    if not can_view_post(post, request.user):
+        if post.visibility == Post.SUBSCRIBER:
+            raise PermissionDenied('An active subscription is required to view this post.')
         return None
     return post
 
@@ -44,7 +49,9 @@ class PostLikeView(APIView):
         return Response({'liked': True, 'likes_count': post.likes_count}, status=status.HTTP_201_CREATED if created else status.HTTP_200_OK)
 
     def delete(self, request, post_id):
-        post = get_object_or_404(Post, pk=post_id)
+        post = post_for_viewer(request, post_id)
+        if post is None:
+            return Response({'detail': 'This post is unavailable.'}, status=status.HTTP_404_NOT_FOUND)
         with transaction.atomic():
             deleted, _ = PostLike.objects.filter(post=post, user=request.user).delete()
             if deleted:
@@ -110,7 +117,9 @@ class CommentLikeView(APIView):
         return Response({'liked': True, 'likes_count': comment.likes_count}, status=status.HTTP_201_CREATED if created else status.HTTP_200_OK)
 
     def delete(self, request, comment_id):
-        comment = get_object_or_404(Comment, pk=comment_id)
+        comment = get_object_or_404(Comment.objects.select_related('post'), pk=comment_id)
+        if post_for_viewer(request, comment.post_id) is None:
+            return Response({'detail': 'This comment is unavailable.'}, status=status.HTTP_404_NOT_FOUND)
         with transaction.atomic():
             deleted, _ = CommentLike.objects.filter(comment=comment, user=request.user).delete()
             if deleted:
