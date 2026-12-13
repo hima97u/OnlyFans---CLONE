@@ -2,12 +2,45 @@ import { useEffect, useState } from 'react'
 import { fetchFeed, postRequest } from './feedApi'
 
 const EMPTY_PARAMS = {}
-const MEDIA_BASE_URL = (import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000/api').replace(/\/api\/?$/, '')
+const API_URL = import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000/api'
 
-function mediaUrl(value) {
-  if (!value) return value
-  if (value.startsWith('http://') || value.startsWith('https://')) return value
-  return `${MEDIA_BASE_URL}/media/${value.replace(/^\/+/, '')}`
+function ProtectedPostMedia({ post, onSessionExpired }) {
+  const [mediaUrl, setMediaUrl] = useState('')
+  const [error, setError] = useState('')
+
+  useEffect(() => {
+    let cancelled = false
+    let objectUrl = ''
+    async function loadMedia() {
+      setError('')
+      try {
+        const token = localStorage.getItem('access_token')
+        const response = await fetch(`${API_URL}/posts/${post.id}/media/`, {
+          headers: token ? { Authorization: `Bearer ${token}` } : {},
+        })
+        if (response.status === 401) {
+          onSessionExpired?.()
+          throw new Error('Your session has expired. Please log in again.')
+        }
+        if (!response.ok) throw new Error('Unable to load protected post media.')
+        objectUrl = URL.createObjectURL(await response.blob())
+        if (!cancelled) setMediaUrl(objectUrl)
+      } catch (mediaError) {
+        if (!cancelled) setError(mediaError.message)
+      }
+    }
+    loadMedia()
+    return () => {
+      cancelled = true
+      if (objectUrl) URL.revokeObjectURL(objectUrl)
+    }
+  }, [post.id, onSessionExpired])
+
+  if (error) return <p className="form-error" role="alert">{error}</p>
+  if (!mediaUrl) return <p className="feed-state">Loading media...</p>
+  return post.media_type === 'video'
+    ? <video className="feed-media" controls src={mediaUrl} />
+    : <img className="feed-media" src={mediaUrl} alt="" />
 }
 
 export function Feed({ kind = 'following', params = EMPTY_PARAMS, title = 'FEED', onSessionExpired, refreshKey = 0 }) {
@@ -85,11 +118,7 @@ export function Feed({ kind = 'following', params = EMPTY_PARAMS, title = 'FEED'
             <time>{new Date(post.published_at).toLocaleString()}</time>
           </header>
           <p>{post.locked ? 'This post is available to followers or subscribers.' : post.body}</p>
-          {post.media_url && !post.locked && (
-            post.media_type === 'video'
-              ? <video className="feed-media" controls src={mediaUrl(post.media_url)} />
-              : <img className="feed-media" src={mediaUrl(post.media_url)} alt="" />
-          )}
+          {post.media_url && !post.locked && <ProtectedPostMedia post={post} onSessionExpired={onSessionExpired} />}
           <PostInteractions
             post={post}
             onLike={() => togglePostLike(post)}

@@ -189,6 +189,13 @@ func (s *Server) queryPosts(ctx context.Context, userID int64, options feedOptio
 		}
 		item.PublishedAt = parseDatabaseTime(published)
 		item.Locked = item.Visibility != "free" && !canViewPaidPost(ctx, s.db, options.userID, item.AuthorID, item.Visibility)
+		if item.Locked {
+			item.Body = ""
+			item.MediaURL = ""
+			item.MediaType = ""
+		} else if item.MediaURL != "" {
+			item.MediaURL = fmt.Sprintf("/api/posts/%d/media/", item.ID)
+		}
 		if len(results) < options.limit {
 			results = append(results, item)
 		}
@@ -245,9 +252,12 @@ func addVisibility(query string, args []interface{}, options feedOptions, s *Ser
 }
 
 func permissionSQL(_ feedOptions, s *Server) string {
-	parts := []string{"p.author_id = ?", "EXISTS (SELECT 1 FROM follows_follow f WHERE f.follower_id = ? AND f.following_id = p.author_id)"}
+	parts := []string{
+		"p.author_id = ?",
+		"(p.visibility IN ('followers', 'premium') AND EXISTS (SELECT 1 FROM follows_follow f WHERE f.follower_id = ? AND f.following_id = p.author_id))",
+	}
 	if tableExists(context.Background(), s.db, "subscriptions_subscription") {
-		parts = append(parts, "EXISTS (SELECT 1 FROM subscriptions_subscription sub WHERE sub.subscriber_id = ? AND sub.creator_id = p.author_id AND sub.expires_at > CURRENT_TIMESTAMP AND COALESCE(sub.status, 'active') = 'active')")
+		parts = append(parts, "(p.visibility IN ('subscriber', 'premium') AND EXISTS (SELECT 1 FROM subscriptions_subscription sub WHERE sub.subscriber_id = ? AND sub.creator_id = p.author_id AND julianday(sub.expires_at) > julianday('now') AND sub.status = 'active'))")
 	}
 	return "(" + strings.Join(parts, " OR ") + ")"
 }
@@ -278,7 +288,7 @@ func addFeedFilter(query string, args []interface{}, options feedOptions, s *Ser
 		if !tableExists(context.Background(), s.db, "subscriptions_subscription") {
 			return query + " AND 1 = 0", args
 		}
-		query += " AND EXISTS (SELECT 1 FROM subscriptions_subscription sub WHERE sub.subscriber_id = ? AND sub.creator_id = p.author_id AND sub.expires_at > CURRENT_TIMESTAMP AND COALESCE(sub.status, 'active') = 'active')"
+		query += " AND EXISTS (SELECT 1 FROM subscriptions_subscription sub WHERE sub.subscriber_id = ? AND sub.creator_id = p.author_id AND julianday(sub.expires_at) > julianday('now') AND sub.status = 'active')"
 		args = append(args, options.userID)
 	case "bookmarks":
 		if tableExists(context.Background(), s.db, "bookmarks_bookmark") {
@@ -319,16 +329,22 @@ func addFeedFilter(query string, args []interface{}, options feedOptions, s *Ser
 }
 
 func canViewPaidPost(ctx context.Context, db *sql.DB, userID, authorID int64, visibility string) bool {
+	if userID == authorID {
+		return true
+	}
 	if visibility == "followers" || visibility == "premium" {
 		var exists bool
 		_ = db.QueryRowContext(ctx, "SELECT EXISTS (SELECT 1 FROM follows_follow WHERE follower_id = ? AND following_id = ?)", userID, authorID).Scan(&exists)
-		if exists {
+		if exists && visibility == "followers" {
+			return true
+		}
+		if exists && visibility == "premium" {
 			return true
 		}
 	}
-	if tableExists(ctx, db, "subscriptions_subscription") {
+	if (visibility == "subscriber" || visibility == "premium") && tableExists(ctx, db, "subscriptions_subscription") {
 		var subscribed bool
-		_ = db.QueryRowContext(ctx, "SELECT EXISTS (SELECT 1 FROM subscriptions_subscription WHERE subscriber_id = ? AND creator_id = ? AND expires_at > CURRENT_TIMESTAMP AND COALESCE(status, 'active') = 'active')", userID, authorID).Scan(&subscribed)
+		_ = db.QueryRowContext(ctx, "SELECT EXISTS (SELECT 1 FROM subscriptions_subscription WHERE subscriber_id = ? AND creator_id = ? AND julianday(expires_at) > julianday('now') AND status = 'active')", userID, authorID).Scan(&subscribed)
 		return subscribed
 	}
 	return false

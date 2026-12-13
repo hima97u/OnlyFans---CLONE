@@ -43,7 +43,9 @@ export async function postRequest(path, options = {}) {
     throw new Error(`Django returned a non-JSON response (HTTP ${response.status}).`)
   }
   if (!response.ok) {
-    const detail = data.detail || data.non_field_errors?.[0]
+    const detail = data.detail
+      || data.non_field_errors?.[0]
+      || Object.values(data).flat().find((value) => typeof value === 'string')
     throw new Error(detail || 'Request failed.')
   }
   return data

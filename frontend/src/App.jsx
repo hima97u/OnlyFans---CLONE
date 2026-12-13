@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import './App.css'
 import { Feed } from './Feed'
+import { CreatorSubscribeButton, SubscriptionCenter } from './Subscriptions'
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000/api'
 
@@ -325,11 +326,14 @@ function PeopleSearch({ onToggleFollow, onLogout }) {
             <strong>{person.full_name || person.display_name || person.username}</strong>
             <span>@{person.username} · {person.followers_count} followers</span>
           </div>
-          <FollowButton
-            following={person.is_following}
-            busy={busyUserId === person.id}
-            onClick={() => togglePerson(person)}
-          />
+          <div className="people-result-actions">
+            <CreatorSubscribeButton creator={person} />
+            <FollowButton
+              following={person.is_following}
+              busy={busyUserId === person.id}
+              onClick={() => togglePerson(person)}
+            />
+          </div>
         </div>
       ))}
     </div>
@@ -625,6 +629,7 @@ function HomePage({ user, onLogout, onUserUpdate, onRefreshUser, onPasswordChang
   const [darkMode, setDarkMode] = useState(localStorage.getItem('dark_mode') === 'true')
   const [language, setLanguage] = useState(localStorage.getItem('language') || 'English')
   const [feedVersion, setFeedVersion] = useState(0)
+  const [subscriptionCenterTab, setSubscriptionCenterTab] = useState('')
   const text = translations[language]
 
   useEffect(() => {
@@ -717,6 +722,16 @@ function HomePage({ user, onLogout, onUserUpdate, onRefreshUser, onPasswordChang
     ['•••', text.more],
   ]
 
+  if (subscriptionCenterTab) {
+    return (
+      <SubscriptionCenter
+        user={user}
+        initialTab={subscriptionCenterTab}
+        onBack={() => setSubscriptionCenterTab('')}
+      />
+    )
+  }
+
   if (settingsOpen) {
     return <SettingsPage
       user={user}
@@ -743,6 +758,8 @@ function HomePage({ user, onLogout, onUserUpdate, onRefreshUser, onPasswordChang
                   setNotificationOpen(true)
                   loadNotifications()
                 }
+                if (label === text.subscriptions) setSubscriptionCenterTab('mine')
+                if (label === text.more) setSubscriptionCenterTab('creator')
               }}
             >
               <span>{icon}</span>
@@ -754,6 +771,7 @@ function HomePage({ user, onLogout, onUserUpdate, onRefreshUser, onPasswordChang
           ))}
         </nav>
         <button className="new-post-button" type="button"><b>＋</b> {text.newPost}</button>
+        <button className="creator-dashboard-button" type="button" onClick={() => setSubscriptionCenterTab('creator')}>Creator dashboard</button>
       </aside>
 
       {profilePage

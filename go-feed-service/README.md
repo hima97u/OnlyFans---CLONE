@@ -14,6 +14,9 @@ hashtags, published_at, deleted_at, suspended_at, likes_count, comments_count)`.
 Optional tables are discovered at runtime: `subscriptions_subscription` must
 provide `subscriber_id`, `creator_id`, `expires_at`, and `status`;
 `bookmarks_bookmark` must provide `user_id` and `post_id`.
+The Django subscription app uses that subscription table schema. Subscription
+media links are returned through Django's authenticated `/api/posts/<id>/media/`
+route rather than exposing the underlying media file path.
 
 ## Run
 

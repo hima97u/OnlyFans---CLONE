@@ -90,6 +90,59 @@ func TestFreePostsAppearInFollowingFeedWithoutFollowingCreator(t *testing.T) {
 	}
 }
 
+func TestSubscriberPostIsNotReturnedToFollowersWithoutSubscription(t *testing.T) {
+	server := NewServer(testDB(t), []byte("secret"), time.Now)
+	if _, err := server.db.Exec(`INSERT INTO auth_user VALUES (3, 'viewer', 1);
+		INSERT INTO follows_follow VALUES (2, 3, 2);
+		INSERT INTO posts_post VALUES
+		(4, 2, 'subscriber secret', 'posts/private.jpg', 'image', 'subscriber', '', '', '2026-01-03T00:00:00Z', NULL, NULL, 0, 0)`); err != nil {
+		t.Fatal(err)
+	}
+
+	results, _, err := server.queryPosts(context.Background(), 3, feedOptions{kind: "following", userID: 3, limit: 20})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, result := range results {
+		if result.ID == 4 {
+			t.Fatalf("subscriber-only post leaked to a follower: %#v", result)
+		}
+	}
+}
+
+func TestActiveSubscriberReceivesProtectedMediaRoute(t *testing.T) {
+	server := NewServer(testDB(t), []byte("secret"), time.Now)
+	if _, err := server.db.Exec(`INSERT INTO auth_user VALUES (3, 'viewer', 1);
+		INSERT INTO follows_follow VALUES (2, 3, 2);
+		CREATE TABLE subscriptions_subscription (
+			id INTEGER PRIMARY KEY, subscriber_id INTEGER, creator_id INTEGER,
+			expires_at TEXT, status TEXT
+		);
+		INSERT INTO subscriptions_subscription VALUES
+			(1, 3, 2, '2099-01-01T00:00:00Z', 'active');
+		INSERT INTO posts_post VALUES
+			(4, 2, 'subscriber secret', 'posts/private.jpg', 'image', 'subscriber', '', '', '2026-01-03T00:00:00Z', NULL, NULL, 0, 0)`); err != nil {
+		t.Fatal(err)
+	}
+
+	results, _, err := server.queryPosts(context.Background(), 3, feedOptions{kind: "following", userID: 3, limit: 20})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, result := range results {
+		if result.ID == 4 {
+			if result.Locked || result.Body != "subscriber secret" {
+				t.Fatalf("active subscriber did not receive the authorized post: %#v", result)
+			}
+			if result.MediaURL != "/api/posts/4/media/" {
+				t.Fatalf("media URL is not protected: %q", result.MediaURL)
+			}
+			return
+		}
+	}
+	t.Fatal("active subscriber did not receive the subscriber-only post")
+}
+
 func TestAuthenticationRejectsMissingAndExpiredTokens(t *testing.T) {
 	server := NewServer(testDB(t), []byte("secret"), time.Now)
 	missing := httptest.NewRecorder()

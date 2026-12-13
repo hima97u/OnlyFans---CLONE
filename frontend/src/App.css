@@ -2823,3 +2823,235 @@ main {
     margin-left: 16px;
   }
 }
+
+.creator-dashboard-button {
+  width: 100%;
+  margin-top: 10px;
+  padding: 11px 14px;
+  border: 1px solid #d5e7ee;
+  border-radius: 22px;
+  background: #fff;
+  color: #087eae;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.people-result-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+}
+
+.creator-subscribe-action {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+  color: #52616b;
+  font-size: 10px;
+}
+
+.subscription-button {
+  padding: 8px 13px;
+  border: 0;
+  border-radius: 18px;
+  background: #079fe1;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.subscription-button:disabled {
+  cursor: wait;
+  opacity: .65;
+}
+
+.subscription-button--secondary {
+  border: 1px solid #079fe1;
+  background: #fff;
+  color: #087eae;
+}
+
+.subscription-plan-loading {
+  color: #91a0aa;
+  font-size: 10px;
+}
+
+.subscription-center {
+  min-height: 100vh;
+  padding: 28px max(20px, calc((100vw - 900px) / 2));
+  background: #f7f9fb;
+  color: #273642;
+}
+
+.subscription-center-header {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 12px 0 24px;
+  border-bottom: 1px solid #dfe8ed;
+}
+
+.subscription-center-header > button {
+  width: 40px;
+  height: 40px;
+  border: 1px solid #dfe8ed;
+  border-radius: 50%;
+  background: #fff;
+  color: #087eae;
+  font-size: 20px;
+  cursor: pointer;
+}
+
+.subscription-eyebrow {
+  color: #079fe1;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: .14em;
+}
+
+.subscription-center-header h1 {
+  margin: 3px 0 0;
+  font-size: 26px;
+}
+
+.subscription-tabs {
+  display: flex;
+  gap: 8px;
+  padding: 20px 0;
+  border-bottom: 1px solid #dfe8ed;
+}
+
+.subscription-tab {
+  padding: 10px 15px;
+  border: 1px solid #dfe8ed;
+  border-radius: 20px;
+  background: #fff;
+  color: #52616b;
+  cursor: pointer;
+}
+
+.subscription-tab--active {
+  border-color: #079fe1;
+  background: #e8f8fe;
+  color: #087eae;
+  font-weight: 700;
+}
+
+.subscription-section {
+  max-width: 760px;
+  padding-top: 12px;
+}
+
+.subscription-section h2 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 22px 0 12px;
+  color: #273642;
+  font-size: 17px;
+}
+
+.subscription-card,
+.subscription-payment {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  margin: 9px 0;
+  padding: 15px 17px;
+  border: 1px solid #e0e9ee;
+  border-radius: 14px;
+  background: #fff;
+}
+
+.subscription-card > div {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.subscription-card strong,
+.subscription-payment > span {
+  color: #273642;
+}
+
+.subscription-card span,
+.subscription-card small,
+.subscription-payment small {
+  color: #81919b;
+  font-size: 12px;
+}
+
+.subscription-payment {
+  padding: 12px 17px;
+}
+
+.subscription-payment small {
+  text-transform: capitalize;
+}
+
+.subscription-count {
+  padding: 5px 9px;
+  border-radius: 12px;
+  background: #e8f8fe;
+  color: #087eae;
+  font-size: 11px;
+}
+
+.subscription-plan-form {
+  display: grid;
+  grid-template-columns: minmax(180px, 1fr) auto auto;
+  align-items: end;
+  gap: 14px;
+  padding: 18px;
+  border: 1px solid #e0e9ee;
+  border-radius: 14px;
+  background: #fff;
+}
+
+.subscription-plan-form > label:first-child {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  color: #52616b;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.subscription-plan-form input[type='number'] {
+  min-height: 38px;
+  padding: 8px 10px;
+  border: 1px solid #dfe8ed;
+  border-radius: 8px;
+}
+
+.subscription-enabled-toggle {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: #52616b;
+  font-size: 12px;
+}
+
+@media (max-width: 700px) {
+  .people-result-actions {
+    gap: 5px;
+  }
+
+  .subscription-center {
+    padding: 16px;
+  }
+
+  .subscription-plan-form {
+    grid-template-columns: 1fr;
+  }
+
+  .subscription-payment {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 5px;
+  }
+}
